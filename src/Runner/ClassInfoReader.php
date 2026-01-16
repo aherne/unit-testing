@@ -181,13 +181,19 @@ class ClassInfoReader
     {
         $matches = [];
         preg_match_all(
-            "/(\n[\s|\t]*use\s+([a-zA-Z0-9_\\\]+)\s+as\s+([a-zA-Z0-9_]+)\s*;)/",
+            "/(\n[\s|\t]*use\s+([a-zA-Z0-9_\\\]+)(?:\s+as\s+([a-zA-Z0-9_]+))?\s*;)/",
             $content,
             $matches
         );
         $correspondences = [];
         foreach ($matches[1] as $i=>$value) {
-            $correspondences[$matches[2][$i]] = $value;
+            $class = $matches[2][$i];
+            $alias = $matches[3][$i] ?? "";
+            if (!$alias) {
+                $parts = explode("\\", $class);
+                $alias = end($parts);
+            }
+            $correspondences[$alias] = $class;
         }
         return $correspondences;
     }
