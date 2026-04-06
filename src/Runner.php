@@ -16,15 +16,19 @@ class Runner
      * @var UnitTest[]
      */
     private array $results = [];
+    private ?string $testClassNameNamespaced;
+    private bool $hasMatch = false;
 
     /**
      * UnitTest runner constructor.
      *
      * @param  Configuration $configuration
+     * @param  ?string       $testClassNameNamespaced Optional test class filter (fully qualified class name).
      * @throws Exception
      */
-    public function __construct(Configuration $configuration)
+    public function __construct(Configuration $configuration, ?string $testClassNameNamespaced = null)
     {
+        $this->testClassNameNamespaced = $testClassNameNamespaced;
         if ($configuration->getSQLDataSource()) {
             SQL::setDataSource($configuration->getSQLDataSource());
         }
@@ -33,6 +37,12 @@ class Runner
             $sourcesFinder = new ClassesFinder($api->getSourcesPath());
             $testsFinder = new ClassesFinder($api->getTestsPath());
             $this->setResults($sourcesFinder->getResults(), $testsFinder->getResults());
+        }
+        if ($this->testClassNameNamespaced && !$this->hasMatch) {
+            $this->results[] = $this->getFailedUnitTest(
+                $this->testClassNameNamespaced,
+                "Test class not found in configured sources/tests"
+            );
         }
     }
 
@@ -53,6 +63,10 @@ class Runner
             $srcNamespace = $infoSrc->namespace;
             $testNamespace = ($srcNamespace ? "Test\\".$srcNamespace : "");
             $testClassNameNamespaced = ($testNamespace ? $testNamespace."\\" : "").$testClassName;
+            if ($this->testClassNameNamespaced && $this->testClassNameNamespaced!=$testClassNameNamespaced) {
+                continue;
+            }
+            $this->hasMatch = true;
             // check if class is covered
             if (!isset($testFiles[$testClassNameNamespaced])) {
                 $this->results[] = $this->getFailedUnitTest(
@@ -88,7 +102,7 @@ class Runner
             if (!isset($testFiles[$testClassNameNamespaced]->methods[$method])) {
                 $this->results[] = $this->getFailedUnitTest(
                     $testClassNameNamespaced,
-                    "Unit test namespace doesn't match namespace of class",
+                    "Source method not covered by unit tests!",
                     $method
                 );
             } else {

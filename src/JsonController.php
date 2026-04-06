@@ -16,6 +16,15 @@ class JsonController extends Controller
      */
     protected function handle(array $results): void
     {
-        echo json_encode($results);
+        $payload = [];
+        foreach ($results as $unitTest) {
+            $payload[] = [
+                "class"=>$unitTest->className,
+                "method"=>$unitTest->methodName,
+                "passed"=>$unitTest->result->hasPassed(),
+                "message"=>$unitTest->result->getMessage()
+            ];
+        }
+        echo json_encode($payload);
     }
 }

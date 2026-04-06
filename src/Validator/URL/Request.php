@@ -84,6 +84,12 @@ class Request
                 $options[CURLOPT_CUSTOMREQUEST] = "PUT";
             } elseif ($dataSource->getRequestMethod()=="DELETE") {
                 $options[CURLOPT_CUSTOMREQUEST] = "DELETE";
+            } elseif ($dataSource->getRequestMethod()=="HEAD") {
+                $options[CURLOPT_CUSTOMREQUEST] = "HEAD";
+            } elseif ($dataSource->getRequestMethod()=="PATCH") {
+                $options[CURLOPT_CUSTOMREQUEST] = "PATCH";
+            } elseif ($dataSource->getRequestMethod()=="OPTIONS") {
+                $options[CURLOPT_CUSTOMREQUEST] = "OPTIONS";
             }
             if ($dataSource->getRequestParameters()) {
                 $options[CURLOPT_POSTFIELDS] = http_build_query($dataSource->getRequestParameters());

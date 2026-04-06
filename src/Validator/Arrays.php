@@ -103,7 +103,7 @@ class Arrays
      */
     public function assertContainsKey($key, string $message=""): Result
     {
-        return new Result(isset($this->value[$key]), $message);
+        return new Result(\array_key_exists($key, $this->value), $message);
     }
 
     /**
@@ -115,7 +115,7 @@ class Arrays
      */
     public function assertNotContainsKey($key, string $message=""): Result
     {
-        return new Result(!isset($this->value[$key]), $message);
+        return new Result(!\array_key_exists($key, $this->value), $message);
     }
 
     /**
