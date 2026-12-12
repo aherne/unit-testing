@@ -8,10 +8,14 @@ namespace Lucinda\UnitTest\Message;
 class Table implements \Stringable
 {
     /**
+     * Column definitions used by the current operation
+     *
      * @var array<string|Text>
      */
     private array $columns = [];
     /**
+     * Table rows retained in their display order
+     *
      * @var array<array<string|Text>>
      */
     private array $rows = [];
@@ -19,8 +23,10 @@ class Table implements \Stringable
     /**
      * Sets table columns
      *
-     * @param  array<string|Text> $columns
-     * @throws Exception
+     * @param array<string | Text> $columns Column definitions used by the
+     * current operation
+     * @throws Exception If test configuration, discovery or execution cannot
+     * complete
      */
     public function __construct(array $columns)
     {
@@ -33,12 +39,13 @@ class Table implements \Stringable
     /**
      * Adds row to table
      *
-     * @param  array<string|Text> $row
-     * @throws Exception
+     * @param array<string|Text> $row Selected row being converted or rendered
+     * @throws Exception If test configuration, discovery or execution cannot
+     * complete
      */
     public function addRow(array $row): void
     {
-        if (sizeof($row)!=sizeof($this->columns)) {
+        if (sizeof($row) != sizeof($this->columns)) {
             throw new Exception("Invalid size of rows!");
         }
         $this->rows[] = $row;
@@ -59,12 +66,12 @@ class Table implements \Stringable
     /**
      * Gets table column lengths
      *
-     * @return array<int,int>
+     * @return array<int,int> Printable widths used to align output columns
      */
     private function getLengths(): array
     {
         $lengths = [];
-        foreach ($this->columns as $i=>$column) {
+        foreach ($this->columns as $i => $column) {
             if ($column instanceof Text) {
                 $lengths[$i] = strlen($column->getOriginalValue());
             } else {
@@ -72,7 +79,7 @@ class Table implements \Stringable
             }
         }
         foreach ($this->rows as $row) {
-            foreach ($row as $i=>$value) {
+            foreach ($row as $i => $value) {
                 if ($value instanceof Text) {
                     if (strlen($value->getOriginalValue()) > $lengths[$i]) {
                         $lengths[$i] = strlen($value->getOriginalValue());
@@ -90,13 +97,16 @@ class Table implements \Stringable
     /**
      * Gets lines to display
      *
-     * @param  array<int,int> $lengths
-     * @return string[]
+     * @param array<int, int> $lengths Printable widths used to align output
+     * columns
+     * @return string[] Output lines accumulated by the renderer
      */
     private function getLines(array $lengths): array
     {
         // compiles line character length
-        $emptyLineLength = 2+array_sum($lengths)+(3*sizeof($this->columns)-1);
+        $emptyLineLength = 2 + array_sum(
+            $lengths
+        ) + (3 * sizeof($this->columns) - 1);
 
         // adds first line
         $lines = [];
@@ -104,11 +114,14 @@ class Table implements \Stringable
 
         // adds columns line
         $line = "| ";
-        foreach ($this->columns as $i=>$column) {
+        foreach ($this->columns as $i => $column) {
             if ($column instanceof Text) {
-                $line .= $column->getStyledValue().$this->getSeparator($lengths[$i], $column->getOriginalValue());
+                $line .= $column->getStyledValue() . $this->getSeparator(
+                    $lengths[$i],
+                    $column->getOriginalValue()
+                );
             } else {
-                $line .= $column.$this->getSeparator($lengths[$i], $column);
+                $line .= $column . $this->getSeparator($lengths[$i], $column);
             }
         }
 
@@ -118,11 +131,14 @@ class Table implements \Stringable
         foreach ($this->rows as $row) {
             $lines[] = str_repeat("-", $emptyLineLength);
             $line = "| ";
-            foreach ($row as $i=>$value) {
+            foreach ($row as $i => $value) {
                 if ($value instanceof Text) {
-                    $line .= $value->getStyledValue().$this->getSeparator($lengths[$i], $value->getOriginalValue());
+                    $line .= $value->getStyledValue() . $this->getSeparator(
+                        $lengths[$i],
+                        $value->getOriginalValue()
+                    );
                 } else {
-                    $line .= $value.$this->getSeparator($lengths[$i], $value);
+                    $line .= $value . $this->getSeparator($lengths[$i], $value);
                 }
             }
             $lines[] = $line;
@@ -135,12 +151,12 @@ class Table implements \Stringable
     /**
      * Gets column separator
      *
-     * @param  int    $lengths
-     * @param  string $value
-     * @return string
+     * @param int $lengths Printable widths used to align output columns
+     * @param string $value Captured value evaluated by subsequent assertions
+     * @return string Separator text used between table columns
      */
     private function getSeparator(int $lengths, string $value): string
     {
-        return str_repeat(" ", $lengths-strlen($value))." | ";
+        return str_repeat(" ", $lengths - strlen($value)) . " | ";
     }
 }

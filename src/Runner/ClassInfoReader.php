@@ -3,14 +3,20 @@
 namespace Lucinda\UnitTest\Runner;
 
 /**
- * Reads PHP file and detects class/interface info relevant to unit testing: inheritance architecture, public methods
+ * Reads PHP file and detects class/interface info relevant to unit testing:
+ * inheritance architecture, public methods
  */
 class ClassInfoReader
 {
+    /**
+     * Parsed declaration metadata used to resolve inherited methods
+     */
     private ClassInfo $classInfo;
 
     /**
-     * @param string $filePath
+     * Initializes the class info reader from the supplied configuration
+     *
+     * @param string $filePath PHP file containing the discovered declaration
      */
     public function __construct(string $filePath)
     {
@@ -21,9 +27,10 @@ class ClassInfoReader
     /**
      * Reads source file and detects class/interface info
      *
-     * @param  string $filePath
-     * @param  string $content
-     * @return void
+     * @param string $filePath PHP file containing the discovered declaration
+     * @param string $content Source or rendered text processed by this
+     * component
+     * @return void No return value
      */
     private function setClassInfo(string $filePath, string $content): void
     {
@@ -36,21 +43,39 @@ class ClassInfoReader
 
         $matches1 = [];
         preg_match(
-            "/(\n[\s|\t]*(final)?\s*(abstract)?\s*(class|interface|enum)\s*([a-zA-Z0-9_]+))\s*(extends\s+([a-zA-Z0-9_\\\]+))?\s*(implements\s+([a-zA-Z0-9_\\\,\s]+))?/",
+            "/(\n[\s|\t]*(final)?\s*(abstract)?\s*(?:readonly\\s+)?(class|interf" .
+                "ace|enum)\s*([a-zA-Z0-9_]+))\s*(extends\s+([a-zA-Z" .
+                "0-9_\\\]+))?\s*(implements\s+([a-zA-Z0-9_\\\,\s]+)" .
+                ")?/",
             $content,
             $matches1
         );
+        if ($matches1 === []) {
+            $classInfo->className = '';
+            $this->classInfo = $classInfo;
+            return;
+        }
         $classInfo->isFinal = (bool)$matches1[2];
         $classInfo->isAbstract = (bool)$matches1[3];
-        $classInfo->isInterface = $matches1[4]=="interface";
-        $classInfo->isEnum = $matches1[4]=="enum";
+        $classInfo->isInterface = $matches1[4] == "interface";
+        $classInfo->isEnum = $matches1[4] == "enum";
         $classInfo->className = $matches1[5];
-        $classInfo->extends = (!empty($matches1[7]) ? $this->getFullClassName($matches1[7], $correspondences, $classInfo->namespace) : "");
+        $classInfo->extends = (!empty(
+            $matches1[7]
+        ) ? $this->getFullClassName(
+            $matches1[7],
+            $correspondences,
+            $classInfo->namespace
+        ) : "");
         if (!empty($matches1[9])) {
             $matches2 = [];
             preg_match_all("/([_a-zA-Z0-9_\\\]+)/", $matches1[9], $matches2);
             foreach ($matches2[1] as $className) {
-                $classInfo->implements[] = $this->getFullClassName($className, $correspondences, $classInfo->namespace);
+                $classInfo->implements[] = $this->getFullClassName(
+                    $className,
+                    $correspondences,
+                    $classInfo->namespace
+                );
             }
         }
 
@@ -60,7 +85,8 @@ class ClassInfoReader
     /**
      * Gets class info detected
      *
-     * @return ClassInfo
+     * @return ClassInfo Parsed declaration metadata used to resolve inherited
+     * methods
      */
     public function getClassInfo(): ClassInfo
     {
@@ -70,9 +96,10 @@ class ClassInfoReader
     /**
      * Gets contents of PHP file, stripping comments
      *
-     * @param  string $path
-     * @return string
-     * @see    https://stackoverflow.com/questions/503871/best-way-to-automatically-remove-comments-from-php-code
+     * @param string $path Filesystem path retained for existence, size and
+     * content assertions
+     * @return string Contents accumulated or decoded by this component
+     * @see https://stackoverflow.com/q/503871
      */
     private function getContents(string $path): string
     {
@@ -97,7 +124,9 @@ class ClassInfoReader
                     }
                     $firstCommentLine = array_shift($parts);
 
-                    $isStandAlone = (trim($firstLine) === trim($firstCommentLine));
+                    $isStandAlone = (trim(
+                        $firstLine
+                    ) === trim($firstCommentLine));
 
                     if (false === $isStandAlone) {
                         if (2 === $nbLineComments) {
@@ -120,21 +149,28 @@ class ClassInfoReader
     /**
      * Gets full class name
      *
-     * @param  string               $name
-     * @param  array<string,string> $correspondences
-     * @param  string               $namespace
-     * @return string
+     * @param string $name Name identifying the selected entry
+     * @param array<string, string> $correspondences Replacement values indexed
+     * by the placeholder they expand
+     * @param string $namespace Namespace used to qualify the declaration
+     * @return string Fully qualified name of the parsed declaration
      */
-    private function getFullClassName(string $name, array $correspondences, string $namespace): string
-    {
-        return ($correspondences[$name] ?? ($name[0] == "\\" ? $name : ($namespace ? $namespace."\\".$name : $name)));
+    private function getFullClassName(
+        string $name,
+        array $correspondences,
+        string $namespace
+    ): string {
+        return ($correspondences[$name] ?? ($name[0] == "\\"
+            ? $name : ($namespace ? $namespace
+            . "\\" . $name : $name)));
     }
 
     /**
      * Detects namespace from source class
      *
-     * @param  string $content
-     * @return string
+     * @param string $content Source or rendered text processed by this
+     * component
+     * @return string Namespace used to qualify the declaration
      */
     private function getNamespace(string $content): string
     {
@@ -150,15 +186,18 @@ class ClassInfoReader
     /**
      * Detects public methods from source class
      *
-     * @param  string $content
-     * @return array<string,string>
+     * @param string $content Source or rendered text processed by this
+     * component
+     * @return array<string, string> Public method names discovered on the
+     * declaration
      */
     private function getMethods(string $content): array
     {
         $output = [];
         $matches = [];
         preg_match_all(
-            "/(\n[\s|\t]*(final)?\s*(public)?\s*(static)?\s*function\s+([_a-zA-Z0-9]+))/",
+            "/(\n[\s|\t]*(final)?\s*(public)?\s*(static)?\s*fun" .
+                "ction\s+([_a-zA-Z0-9]+))/",
             $content,
             $matches
         );
@@ -174,19 +213,22 @@ class ClassInfoReader
     /**
      * Reads use statements from source class
      *
-     * @param  string $content
-     * @return array<string,string>
+     * @param string $content Source or rendered text processed by this
+     * component
+     * @return array<string, string> Imported class names used to resolve
+     * declaration references
      */
     private function getUses(string $content): array
     {
         $matches = [];
         preg_match_all(
-            "/(\n[\s|\t]*use\s+([a-zA-Z0-9_\\\]+)(?:\s+as\s+([a-zA-Z0-9_]+))?\s*;)/",
+            "/(\n[\s|\t]*use\s+([a-zA-Z0-9_\\\]+)(?:\s+as\s+([a" .
+                "-zA-Z0-9_]+))?\s*;)/",
             $content,
             $matches
         );
         $correspondences = [];
-        foreach ($matches[1] as $i=>$value) {
+        foreach ($matches[1] as $i => $value) {
             $class = $matches[2][$i];
             $alias = $matches[3][$i] ?? "";
             if (!$alias) {

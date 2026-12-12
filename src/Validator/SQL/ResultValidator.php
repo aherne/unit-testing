@@ -12,8 +12,10 @@ interface ResultValidator
     /**
      * Validates results of an SQL query execution into a Result object
      *
-     * @param  \PDOStatement $statementResults
-     * @return Result
+     * @param \PDOStatement $statementResults Executed SQL results inspected by
+     * the assertion
+     * @return Result Assertion result carrying the check outcome and diagnostic
+     * label
      */
     public function validate(\PDOStatement $statementResults): Result;
 }

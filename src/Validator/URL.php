@@ -13,13 +13,18 @@ use Lucinda\UnitTest\Validator\URL\DataSource;
  */
 class URL
 {
+    /**
+     * Captured HTTP response evaluated by the URL assertions
+     */
     private Response $response;
 
     /**
      * Generates a request to an URL based on criteria.
      *
-     * @param  DataSource $dataSource
-     * @throws \Lucinda\UnitTest\Exception
+     * @param DataSource $dataSource Connection settings used by the SQL
+     * assertions
+     * @throws \Lucinda\UnitTest\Exceptions\Exception If test configuration,
+     * discovery or execution cannot complete
      */
     public function __construct(DataSource $dataSource)
     {
@@ -30,8 +35,10 @@ class URL
     /**
      * Validates Response based on user defined algorithm.
      *
-     * @param  ResultValidator $validator
-     * @return \Lucinda\UnitTest\Result
+     * @param ResultValidator $validator Assertion operation evaluated against
+     * the captured URL response
+     * @return \Lucinda\UnitTest\Result Assertion result carrying the check
+     * outcome and diagnostic label
      */
     public function assert(ResultValidator $validator): Result
     {

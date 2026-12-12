@@ -7,15 +7,27 @@ namespace Lucinda\UnitTest\Message;
  */
 class Text implements \Stringable
 {
+    /**
+     * Captured value evaluated by subsequent assertions
+     */
     private string $value;
+    /**
+     * Terminal font style applied to the text
+     */
     private ?FontStyle $fontStyle = null;
+    /**
+     * Terminal background color applied to the text
+     */
     private ?BackgroundColor $backgroundColor = null;
+    /**
+     * Terminal foreground color applied to the text
+     */
     private ?ForegroundColor $foregroundColor = null;
 
     /**
      * Sets text to style
      *
-     * @param string $value
+     * @param string $value Captured value evaluated by subsequent assertions
      */
     public function __construct(string $value)
     {
@@ -25,7 +37,7 @@ class Text implements \Stringable
     /**
      * Sets text style (eg: makes it bold)
      *
-     * @param FontStyle $fontStyle
+     * @param FontStyle $fontStyle Terminal font style applied to the text
      */
     public function setFontStyle(FontStyle $fontStyle): void
     {
@@ -35,7 +47,8 @@ class Text implements \Stringable
     /**
      * Sets text background color
      *
-     * @param BackgroundColor $backgroundColor
+     * @param BackgroundColor $backgroundColor Terminal background color applied
+     * to the text
      */
     public function setBackgroundColor(BackgroundColor $backgroundColor): void
     {
@@ -45,7 +58,8 @@ class Text implements \Stringable
     /**
      * Sets text foreground color
      *
-     * @param ForegroundColor $foregroundColor
+     * @param ForegroundColor $foregroundColor Terminal foreground color applied
+     * to the text
      */
     public function setForegroundColor(ForegroundColor $foregroundColor): void
     {
@@ -59,7 +73,9 @@ class Text implements \Stringable
      */
     public function __toString(): string
     {
-        if ($this->fontStyle || $this->backgroundColor || $this->foregroundColor) {
+        if (
+            $this->fontStyle || $this->backgroundColor || $this->foregroundColor
+        ) {
             return $this->getStyledValue();
         } else {
             return $this->getOriginalValue();
@@ -69,7 +85,7 @@ class Text implements \Stringable
     /**
      * Gets original text
      *
-     * @return string
+     * @return string Captured value evaluated by subsequent assertions
      */
     public function getOriginalValue(): string
     {
@@ -79,16 +95,21 @@ class Text implements \Stringable
     /**
      * Gets styled text
      *
-     * @return string
+     * @return string Captured value evaluated by subsequent assertions
      */
     public function getStyledValue(): string
     {
         $style = $this->fontStyle ? $this->fontStyle->value : 0;
-        $color = $this->backgroundColor ? $this->backgroundColor->value : ($this->foregroundColor ? $this->foregroundColor->value : 1);
-        if (!$this->fontStyle && !$this->backgroundColor && !$this->foregroundColor) {
+        $color = $this->backgroundColor ? $this->backgroundColor
+            ->value : ($this->foregroundColor ? $this->foregroundColor
+                ->value : 1);
+        if (
+            !$this->fontStyle && !$this->backgroundColor
+                && !$this->foregroundColor
+        ) {
             return $this->value;
         } else {
-            return "\e[".$style.";".$color."m".$this->value."\e[0m";
+            return "\e[" . $style . ";" . $color . "m" . $this->value . "\e[0m";
         }
     }
 }

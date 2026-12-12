@@ -2,7 +2,7 @@
 
 namespace Lucinda\UnitTest\Runner;
 
-use Lucinda\UnitTest\Exception;
+use Lucinda\UnitTest\Exceptions\Exception;
 
 /**
  * Finds classes in folder and builds a ClassInfo list
@@ -10,6 +10,8 @@ use Lucinda\UnitTest\Exception;
 class ClassesFinder
 {
     /**
+     * Executed test methods and their assertion results, in discovery order
+     *
      * @var array<string,ClassInfo>
      */
     private array $results = [];
@@ -17,14 +19,18 @@ class ClassesFinder
     /**
      * Finds classes in folder
      *
-     * @param  string $directory
+     * @param string $directory Directory whose PHP declarations are being
+     * discovered
      * @throws Exception If directory not found
      */
     public function __construct(string $directory)
     {
         $this->setResults($directory);
         foreach ($this->results as $classInfo) {
-            if (!$classInfo->isAbstract && !$classInfo->isInterface && !$classInfo->isEnum) {
+            if (
+                !$classInfo->isAbstract && !$classInfo->isInterface
+                    && !$classInfo->isEnum
+            ) {
                 $classInfo->methods = $this->getInheritedMethods($classInfo);
             }
         }
@@ -39,31 +45,33 @@ class ClassesFinder
     private function setResults(string $directory): void
     {
         if (!is_dir($directory)) {
-            throw new Exception("Folder not found: ".$directory);
+            throw new Exception("Folder not found: " . $directory);
         }
         $files = scandir($directory);
         foreach ($files as $file) {
             if (in_array($file, [".", ".."])) {
                 continue;
             }
-            $path = $directory."/".$file;
+            $path = $directory . "/" . $file;
             if (is_dir($path)) {
                 $this->setResults($path);
             } elseif (str_ends_with($file, ".php")) {
                 $reader = new ClassInfoReader($path);
                 $info = $reader->getClassInfo();
                 if ($info->className) {
-                    $this->results[($info->namespace ? $info->namespace."\\" : "").$info->className] = $info;
+                    $this->results[($info->namespace ? $info->namespace
+                        . "\\" : "") . $info->className] = $info;
                 }
             }
         }
     }
 
     /**
-     * Gets inherited methods for class
+     * Gets inherited methods, including autoloaded test-support bases
      *
-     * @param  ClassInfo $classInfo
-     * @return string[]
+     * @param ClassInfo $classInfo Parsed declaration metadata used to resolve
+     * inherited methods
+     * @return string[] Public method names collected from parent declarations
      */
     private function getInheritedMethods(ClassInfo $classInfo): array
     {
@@ -82,8 +90,26 @@ class ClassesFinder
         $methods = $classInfo->methods;
         foreach ($classes as $className) {
             if ($className && isset($this->results[$className])) {
-                $newMethods = $this->getInheritedMethods($this->results[$className]);
+                $newMethods = $this->getInheritedMethods(
+                    $this->results[$className]
+                );
                 foreach ($newMethods as $methodName) {
+                    $methods[$methodName] = $methodName;
+                }
+            } elseif (
+                $className
+                && str_starts_with($className, 'Test\\')
+                && (class_exists($className) || interface_exists($className))
+            ) {
+                $parent = new \ReflectionClass($className);
+                $methodsToInherit = $parent->getMethods(
+                    \ReflectionMethod::IS_PUBLIC
+                );
+                foreach ($methodsToInherit as $method) {
+                    if ($method->isConstructor() || $method->isDestructor()) {
+                        continue;
+                    }
+                    $methodName = $method->getName();
                     $methods[$methodName] = $methodName;
                 }
             }
@@ -95,12 +121,13 @@ class ClassesFinder
     /**
      * Gets normalized class name,
      *
-     * @param  string $className
-     * @return string
+     * @param string $className Fully qualified class containing the executed
+     * test method
+     * @return string Class name normalized for case-insensitive test matching
      */
     private function getNormalizedClassName(string $className): string
     {
-        if ($className[0]=="\\") {
+        if ($className[0] == "\\") {
             $className = substr($className, 1);
         }
 
@@ -114,7 +141,8 @@ class ClassesFinder
     /**
      * Gets classes found
      *
-     * @return array<string,ClassInfo>
+     * @return array<string, ClassInfo> Executed test methods and their
+     * assertion results, in discovery order
      */
     public function getResults(): array
     {

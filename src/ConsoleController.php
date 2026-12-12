@@ -16,12 +16,14 @@ class ConsoleController extends Controller
     /**
      * Displays results of unit tests
      *
-     * @param  UnitTest[] $results
-     * @throws \Exception
+     * @param UnitTest[] $results Executed test methods and their assertion
+     * results, in discovery order
+     * @throws \Exception If test configuration, discovery or execution cannot
+     * complete
      */
     protected function handle(array $results): void
     {
-        $totals = ["passed"=>0, "failed"=>0];
+        $totals = ["passed" => 0, "failed" => 0];
 
         $columns = ["Class", "Method", "Status", "Description"];
         if (strtoupper(substr(PHP_OS, 0, 3)) !== 'WIN') {
@@ -54,7 +56,7 @@ class ConsoleController extends Controller
                 );
                 $totals[$unitTest->result->hasPassed() ? "passed" : "failed"]++;
             }
-            echo $object->__toString()."\n";
+            echo $object->__toString() . "\n";
         } else {
             $object = new Table(
                 array_map(
@@ -75,9 +77,11 @@ class ConsoleController extends Controller
                 );
                 $totals[$unitTest->result->hasPassed() ? "passed" : "failed"]++;
             }
-            echo $object->__toString()."\n";
+            echo $object->__toString() . "\n";
         }
 
-        echo "Total: ".($totals["passed"]+$totals["failed"])." (".$totals["passed"]." passed, ".$totals["failed"]." failed)\n";
+        echo "Total: " . ($totals["passed"] + $totals["failed"]) . " ("
+            . $totals["passed"] . " passed, " . $totals["failed"]
+            . " failed)\n";
     }
 }

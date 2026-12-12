@@ -1,6 +1,17 @@
 # Lucinda Unit Testing
 
-Lightweight PHP 8.1 unit testing library with no package dependencies. It reads an XML configuration, mirrors source classes into test classes, runs matching test methods, and reports `Lucinda\UnitTest\Result` objects in the console or as JSON.
+Lightweight PHP 8.1 unit testing library with no package dependencies. It reads
+an XML configuration, mirrors source classes into test classes, runs matching
+test methods, and reports `Lucinda\UnitTest\Result` objects in the console or as
+JSON.
+
+## Basic input and output
+
+![Source-mirroring test execution.](docs/diagrams/readme-flow.svg)
+
+The controller reads configured source/test pairs, generates missing test stubs,
+runs matching public methods and reports Result assertions. Support utilities
+are autoloaded separately from scanned test classes.
 
 ## Requirements
 
@@ -16,7 +27,8 @@ composer require lucinda/unit-testing
 
 ## Configuration
 
-Create an XML file, commonly `unit-tests.xml`, that describes one or more source/test folder pairs:
+Create an XML file, at `tests_config/unit-tests.xml`, that describes one or more
+source/test folder pairs:
 
 ```xml
 <?xml version="1.0" encoding="utf-8"?>
@@ -35,9 +47,9 @@ Create an XML file, commonly `unit-tests.xml`, that describes one or more source
                     driver="mysql"
                     host="127.0.0.1"
                     port="3306"
-                    username="root"
+                    username="framework_test"
                     password=""
-                    schema="test_schema"
+                    schema="framework_dao_test_example"
                     charset="utf8mb4"
                 />
             </local>
@@ -46,9 +58,14 @@ Create an XML file, commonly `unit-tests.xml`, that describes one or more source
 </xml>
 ```
 
-`unit_tests` is required. Each `unit_test` entry requires `sources` and `tests` tags with non-empty `namespace` attributes. The `path` attributes default to `src` and `tests`; the source path must already exist, while a missing tests path is created automatically.
+`unit_tests` is required. Each `unit_test` entry requires `sources` and `tests`
+tags with non-empty `namespace` attributes. The `path` attributes default to
+`src` and `tests`; the source path must already exist, while a missing tests
+path is created automatically.
 
-The **optional** `servers/sql/{environment}/server` entry configures the SQL validator. The environment name is the second argument passed to a controller, for example `local`.
+The **optional** `servers/sql/{environment}/server` entry configures the SQL
+validator. The environment name is the second argument passed to a controller,
+for example `local`.
 
 ## Running Tests
 
@@ -60,8 +77,8 @@ Create a small runner script in the consuming project:
 require __DIR__."/vendor/autoload.php";
 
 try {
-    new Lucinda\UnitTest\ConsoleController(__DIR__."/unit-tests.xml", "local");
-} catch (Lucinda\UnitTest\Exception $e) {
+    new Lucinda\UnitTest\ConsoleController(__DIR__ . "/tests_config/unit-tests.xml", "local");
+} catch (Lucinda\UnitTest\Exceptions\Exception $e) {
     echo $e->getMessage().PHP_EOL;
 }
 ```
@@ -72,11 +89,12 @@ Then run it:
 php test.php
 ```
 
-You can run a single generated test class by passing its fully qualified name as the third controller argument:
+You can run a single generated test class by passing its fully qualified name as
+the third controller argument:
 
 ```php
 new Lucinda\UnitTest\ConsoleController(
-    __DIR__."/unit-tests.xml",
+    __DIR__ . "/tests_config/unit-tests.xml",
     "local",
     Test\App\Service\UserServiceTest::class
 );
@@ -98,11 +116,14 @@ The package includes two controllers:
 | `Lucinda\UnitTest\ConsoleController` | Text table with passed/failed totals. Uses ANSI colors on non-Windows systems. |
 | `Lucinda\UnitTest\JsonController` | JSON array containing `class`, `method`, `passed`, and `message`. |
 
-You can also extend `Controller` and implement `handle(array $results): void` to store or render results differently.
+You can also extend `Controller` and implement `handle(array $results): void` to
+store or render results differently.
 
 ## Generated Tests
 
-The generator scans PHP files under each configured source path. Concrete classes are mirrored into the tests path using the same relative file structure, the source class name with `Test` appended, and a `Test\` namespace prefix.
+The generator scans PHP files under each configured source path. Concrete
+classes are mirrored into the tests path using the same relative file structure,
+the source class name with `Test` appended, and a `Test\` namespace prefix.
 
 For example:
 
@@ -111,7 +132,10 @@ src/Service/UserService.php      App\Service\UserService
 tests/Service/UserServiceTest.php Test\App\Service\UserServiceTest
 ```
 
-Only concrete classes are generated and run. Abstract classes, interfaces, and enums are skipped. Public methods are mirrored, excluding `__construct` and `__destruct`. Public inherited and implemented interface methods are included when the parent/interface is found in the configured scan results.
+Only concrete classes are generated and run. Abstract classes, interfaces, and
+enums are skipped. Public methods are mirrored, excluding `__construct` and
+`__destruct`. Public inherited and implemented interface methods are included
+when the parent/interface is found in the configured scan results.
 
 Generated methods are intentionally empty:
 
@@ -127,7 +151,8 @@ class UserServiceTest
 }
 ```
 
-Fill each generated method with assertions. A test method must return either one `Lucinda\UnitTest\Result` or a non-empty array of `Result` objects:
+Fill each generated method with assertions. A test method must return either one
+`Lucinda\UnitTest\Result` or a non-empty array of `Result` objects:
 
 ```php
 <?php
@@ -148,9 +173,6 @@ class UserServiceTest
         return (new Strings($id))->assertNotEmpty("Created user id should not be empty");
     }
 
-    /**
-     * @return Result[]
-     */
     public function list(): array
     {
         $service = new UserService();
@@ -164,9 +186,12 @@ class UserServiceTest
 }
 ```
 
-If a source class or source method is not covered, or if a test method returns something other than `Result` or `Result[]`, the runner records a failed result.
+If a source class or source method is not covered, or if a test method returns
+something other than `Result` or `Result[]`, the runner records a failed result.
 
-Additional public methods that exist only on the test class are also executed. This is useful for setup-specific checks that do not directly mirror one source method.
+Additional public methods that exist only on the test class are also executed.
+This is useful for setup-specific checks that do not directly mirror one source
+method.
 
 ## Results
 
@@ -176,11 +201,13 @@ Additional public methods that exist only on the test class are also executed. T
 new Lucinda\UnitTest\Result(true, "optional message");
 ```
 
-Use `hasPassed(): bool` to read status and `getMessage(): string` to read the message. Validators return this object directly.
+Use `hasPassed(): bool` to read status and `getMessage(): string` to read the
+message. Validators return this object directly.
 
 ## Validators
 
-Primitive and filesystem validators wrap a value and expose assertion methods that return `Result`.
+Primitive and filesystem validators wrap a value and expose assertion methods
+that return `Result`.
 
 | Validator | Assertions |
 | --- | --- |
@@ -199,13 +226,15 @@ return (new Lucinda\UnitTest\Validator\Integers($count))->assertGreater(0);
 ```
 
 ```php
-return (new Lucinda\UnitTest\Validator\Files(__DIR__."/fixture.json"))
+return (new Lucinda\UnitTest\Validator\Files(__DIR__ . "/tests_config/fixture.json"))
     ->assertContains('"enabled":true');
 ```
 
 ## SQL Assertions
 
-SQL assertions use a shared `Validator\SQL` instance configured from XML by the runner. The connection is opened through PDO, starts a transaction, and rolls back when the instance is destroyed.
+SQL assertions use a shared `Validator\SQL` instance configured from XML by the
+runner. The connection is opened through PDO, starts a transaction, and rolls
+back when the instance is destroyed.
 
 ```php
 use Lucinda\UnitTest\Result;
@@ -225,11 +254,14 @@ return SQL::getInstance()->assertPreparedStatement(
 );
 ```
 
-If no SQL data source is configured, `SQL::getInstance()` throws `Lucinda\UnitTest\Exception`.
+If no SQL data source is configured, `SQL::getInstance()` throws
+`Lucinda\UnitTest\Exceptions\Exception`.
 
 ## URL Assertions
 
-URL assertions use cURL through `Validator\URL`. Configure a `Validator\URL\DataSource`, run the request, and validate the `Validator\URL\Response`.
+URL assertions use cURL through `Validator\URL`. Configure a
+`Validator\URL\DataSource`, run the request, and validate the
+`Validator\URL\Response`.
 
 ```php
 use Lucinda\UnitTest\Result;
@@ -253,7 +285,9 @@ return (new URL($dataSource))->assert(
 );
 ```
 
-Supported request methods are `GET`, `POST`, `PUT`, `HEAD`, `DELETE`, `PATCH`, and `OPTIONS`. GET parameters are appended as a query string; other request parameters are sent as URL-encoded fields. Requests time out after 10 seconds.
+Supported request methods are `GET`, `POST`, `PUT`, `HEAD`, `DELETE`, `PATCH`,
+and `OPTIONS`. GET parameters are appended as a query string; other request
+parameters are sent as URL-encoded fields. Requests time out after 10 seconds.
 
 ## Notes And Constraints
 
@@ -262,3 +296,24 @@ Supported request methods are `GET`, `POST`, `PUT`, `HEAD`, `DELETE`, `PATCH`, a
 - The source/test namespace attributes are required by configuration, but generated class names are derived from parsed source classes and the hard-coded `Test\` prefix.
 - `Creator` writes missing classes and appends missing methods to existing test files. Review generated files before committing them.
 - `ConsoleController` uses the package's internal `Message\Table` renderer; there is no external console table dependency.
+
+## Test layout
+
+Keep test classes that mirror production classes in `tests/` without docblocks.
+Put documented utilities, mocks and shared test bases in `tests_support/` under
+the application's `Test\...\Support` namespace. Configure its PSR-4 autoload
+mapping in Composer. Static fixtures and runner XML belong to `tests_config/`.
+
+The runner discovers inherited public methods on autoloaded `Test\` support
+bases as well as classes inside its scanned test folder. Support code is not a
+second source/test pair. Only `test.php` remains at the package root; generated
+test output belongs inside the three test folders.
+
+SQL assertions require a dedicated disposable database. Do not configure an
+application database or assume the runner creates a schema for you.
+
+Source discovery accepts `readonly` classes while retaining their final,
+namespace and inheritance metadata. Files without a class declaration are
+ignored safely. Shared subprocess fixtures can use the documented
+`Test\Lucinda\UnitTest\Support\AutoloadLocator` utility to find the nearest
+standalone or host Composer installation.

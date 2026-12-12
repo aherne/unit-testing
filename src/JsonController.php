@@ -12,17 +12,18 @@ class JsonController extends Controller
     /**
      * Displays results of unit tests
      *
-     * @param UnitTest[] $results
+     * @param UnitTest[] $results Executed test methods and their assertion
+     * results, in discovery order
      */
     protected function handle(array $results): void
     {
         $payload = [];
         foreach ($results as $unitTest) {
             $payload[] = [
-                "class"=>$unitTest->className,
-                "method"=>$unitTest->methodName,
-                "passed"=>$unitTest->result->hasPassed(),
-                "message"=>$unitTest->result->getMessage()
+                "class" => $unitTest->className,
+                "method" => $unitTest->methodName,
+                "passed" => $unitTest->result->hasPassed(),
+                "message" => $unitTest->result->getMessage()
             ];
         }
         echo json_encode($payload);

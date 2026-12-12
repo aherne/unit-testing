@@ -9,7 +9,16 @@ use Lucinda\UnitTest\Result;
  */
 class UnitTest
 {
-    public string $className="";
-    public string $methodName="";
+    /**
+     * Fully qualified class containing the executed test method
+     */
+    public string $className = "";
+    /**
+     * Name of the executed test method
+     */
+    public string $methodName = "";
+    /**
+     * Assertion result produced by this test method
+     */
     public ?Result $result = null;
 }

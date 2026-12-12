@@ -7,22 +7,45 @@ namespace Lucinda\UnitTest\Validator\SQL;
  */
 class DataSource
 {
+    /**
+     * Configured database driver identifier
+     */
     private string $driverName;
     /**
+     * Native driver options indexed by option constant
+     *
      * @var array<int,int>
      */
     private array $driverOptions = [];
+    /**
+     * Server host name or address used for the connection
+     */
     private string $host = "127.0.0.1";
+    /**
+     * Port used to connect to the server
+     */
     private int $port;
+    /**
+     * User name supplied for authentication
+     */
     private string $userName;
+    /**
+     * Secret used to authenticate the connection
+     */
     private string $password;
+    /**
+     * Default database schema selected for the connection
+     */
     private string $schema;
+    /**
+     * Character encoding used for the representation
+     */
     private string $charset;
 
     /**
      * Sets database server driver name.
      *
-     * @param string $driverName
+     * @param string $driverName Configured database driver identifier
      */
     public function setDriverName(string $driverName): void
     {
@@ -31,7 +54,7 @@ class DataSource
     /**
      * Gets database server vendor.
      *
-     * @return string
+     * @return string Configured database driver identifier
      */
     public function getDriverName(): string
     {
@@ -40,7 +63,8 @@ class DataSource
     /**
      * Sets database server vendor PDO connection options
      *
-     * @param array<int,int> $driverOptions
+     * @param array<int, int> $driverOptions Native driver options indexed by
+     * option constant
      */
     public function setDriverOptions(array $driverOptions): void
     {
@@ -49,7 +73,7 @@ class DataSource
     /**
      * Gets database server vendor PDO connection options
      *
-     * @return array<int,int>
+     * @return array<int,int> Native driver options indexed by option constant
      */
     public function getDriverOptions(): array
     {
@@ -58,7 +82,7 @@ class DataSource
     /**
      * Sets database server host name
      *
-     * @param string $host
+     * @param string $host Server host name or address used for the connection
      */
     public function setHost(string $host): void
     {
@@ -67,7 +91,7 @@ class DataSource
     /**
      * Gets database server host name
      *
-     * @return string
+     * @return string Server host name or address used for the connection
      */
     public function getHost(): string
     {
@@ -76,7 +100,7 @@ class DataSource
     /**
      * Sets database server port
      *
-     * @param integer $port
+     * @param integer $port Port used to connect to the server
      */
     public function setPort(int $port): void
     {
@@ -85,7 +109,7 @@ class DataSource
     /**
      * Gets database server port
      *
-     * @return integer
+     * @return integer Port used to connect to the server
      */
     public function getPort(): int
     {
@@ -94,7 +118,7 @@ class DataSource
     /**
      * Sets database server user name
      *
-     * @param string $userName
+     * @param string $userName User name supplied for authentication
      */
     public function setUserName(string $userName): void
     {
@@ -103,7 +127,7 @@ class DataSource
     /**
      * Gets database server user name
      *
-     * @return string
+     * @return string User name supplied for authentication
      */
     public function getUserName(): string
     {
@@ -112,7 +136,7 @@ class DataSource
     /**
      * Sets database server user password
      *
-     * @param string $password
+     * @param string $password Secret used to authenticate the connection
      */
     public function setPassword(string $password): void
     {
@@ -121,7 +145,7 @@ class DataSource
     /**
      * Gets database server user password
      *
-     * @return string
+     * @return string Secret used to authenticate the connection
      */
     public function getPassword(): string
     {
@@ -130,7 +154,7 @@ class DataSource
     /**
      * Sets database server default schema
      *
-     * @param string $schema
+     * @param string $schema Default database schema selected for the connection
      */
     public function setSchema(string $schema): void
     {
@@ -139,7 +163,7 @@ class DataSource
     /**
      * Gets database server default schema
      *
-     * @return string
+     * @return string Default database schema selected for the connection
      */
     public function getSchema(): string
     {
@@ -148,7 +172,7 @@ class DataSource
     /**
      * Sets database server default charset
      *
-     * @param string $charset
+     * @param string $charset Character encoding used for the representation
      */
     public function setCharset(string $charset): void
     {
@@ -157,7 +181,7 @@ class DataSource
     /**
      * Gets database server default charset.
      *
-     * @return string
+     * @return string Character encoding used for the representation
      */
     public function getCharset(): string
     {

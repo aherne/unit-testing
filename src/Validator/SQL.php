@@ -2,7 +2,7 @@
 
 namespace Lucinda\UnitTest\Validator;
 
-use Lucinda\UnitTest\Exception;
+use Lucinda\UnitTest\Exceptions\Exception;
 use Lucinda\UnitTest\Result;
 use Lucinda\UnitTest\Validator\SQL\ResultValidator;
 use Lucinda\UnitTest\Validator\SQL\DataSource;
@@ -12,15 +12,25 @@ use Lucinda\UnitTest\Validator\SQL\DataSource;
  */
 class SQL
 {
+    /**
+     * Connection settings used by the SQL assertions
+     */
     private static ?DataSource $dataSource;
+    /**
+     * Migration implementation whose up or down operation is executed
+     */
     private static ?SQL $instance;
 
+    /**
+     * PDO connection used for statement execution
+     */
     private ?\PDO $pdo;
 
     /**
      * Sets data source to be used by SQL instances later on
      *
-     * @param DataSource $dataSource
+     * @param DataSource $dataSource Connection settings used by the SQL
+     * assertions
      */
     public static function setDataSource(DataSource $dataSource): void
     {
@@ -30,8 +40,10 @@ class SQL
     /**
      * Singleton opening a single connection
      *
-     * @throws Exception
-     * @return SQL
+     * @throws Exception If test configuration, discovery or execution cannot
+     * complete
+     * @return SQL Migration implementation whose up or down operation is
+     * executed
      */
     public static function getInstance(): SQL
     {
@@ -46,23 +58,24 @@ class SQL
 
 
     /**
-     * Connects to database based on information in DataSource using PDO then starts a transaction
+     * Connects to database based on information in DataSource using PDO then
+     * starts a transaction
      */
     private function __construct()
     {
         $dataSource = self::$dataSource;
-        $settings = ":host=".$dataSource->getHost();
+        $settings = ":host=" . $dataSource->getHost();
         if ($dataSource->getPort()) {
-            $settings .= ";port=".$dataSource->getPort();
+            $settings .= ";port=" . $dataSource->getPort();
         }
         if ($dataSource->getSchema()) {
-            $settings .= ";dbname=".$dataSource->getSchema();
+            $settings .= ";dbname=" . $dataSource->getSchema();
         }
         if ($dataSource->getCharset()) {
-            $settings .= ";charset=".$dataSource->getCharset();
+            $settings .= ";charset=" . $dataSource->getCharset();
         }
         $this->pdo = new \PDO(
-            $dataSource->getDriverName().$settings,
+            $dataSource->getDriverName() . $settings,
             $dataSource->getUserName(),
             $dataSource->getPassword(),
             $dataSource->getDriverOptions()
@@ -74,12 +87,17 @@ class SQL
     /**
      * Executes query and applies user defined validator to results.
      *
-     * @param  string          $query
-     * @param  ResultValidator $validator Algorithm to validate SQL execution results.
-     * @return Result
+     * @param string $query SQL statement associated with the operation or
+     * failure
+     * @param ResultValidator $validator Algorithm to validate SQL execution
+     * results.
+     * @return Result Assertion result carrying the check outcome and diagnostic
+     * label
      */
-    public function assertStatement(string $query, ResultValidator $validator): Result
-    {
+    public function assertStatement(
+        string $query,
+        ResultValidator $validator
+    ): Result {
         try {
             return $validator->validate($this->pdo->query($query));
         } catch (\Exception $e) {
@@ -90,13 +108,20 @@ class SQL
     /**
      * Executes query and applies user defined validator to results.
      *
-     * @param  string               $query
-     * @param  array<string,string> $boundParameters
-     * @param  ResultValidator      $validator       Algorithm to validate SQL execution results.
-     * @return Result
+     * @param string $query SQL statement associated with the operation or
+     * failure
+     * @param array<string, string> $boundParameters Values bound to the
+     * prepared statement
+     * @param ResultValidator $validator Algorithm to validate SQL execution
+     * results.
+     * @return Result Assertion result carrying the check outcome and diagnostic
+     * label
      */
-    public function assertPreparedStatement(string $query, array $boundParameters, ResultValidator $validator): Result
-    {
+    public function assertPreparedStatement(
+        string $query,
+        array $boundParameters,
+        ResultValidator $validator
+    ): Result {
         try {
             $statement = $this->pdo->prepare($query);
             $statement->execute($boundParameters);
@@ -107,7 +132,8 @@ class SQL
     }
 
     /**
-     * Automatically rolls back transaction and closes connection when script ends
+     * Automatically rolls back transaction and closes connection when script
+     * ends
      */
     public function __destruct()
     {

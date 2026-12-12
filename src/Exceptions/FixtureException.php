@@ -1,6 +1,6 @@
 <?php
 
-namespace Lucinda\UnitTest;
+namespace Lucinda\UnitTest\Exceptions;
 
 /**
  * Reports inaccessible fixtures or failed test infrastructure setup.

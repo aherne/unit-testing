@@ -1,27 +1,30 @@
 {
-  "name": "lucinda/unit-testing",
-  "type": "library",
-  "description": "Lightweight PHP8.1 library for unit testing with zero dependencies",
-  "keywords": ["unit testing"],
-  "homepage": "https://github.com/aherne/unit-testing",
-  "license": "MIT",
-  "require": {
-    "php": "^8.1",
-    "ext-SimpleXML": "*",
-    "ext-cURL": "*",
-    "ext-pdo": "*",
-    "ext-tokenizer": "*"
-  },
-  "autoload": {
-    "psr-4": {
-      "Lucinda\\UnitTest\\": "src/"
-    }
-  },
-  "authors": [
-    {
-      "name": "Lucian Popescu",
-      "email": "lucian.gabriel.popescu@gmail.com",
-      "role": "Developer"
-    }
-  ]
+    "name": "lucinda/unit-testing",
+    "type": "library",
+    "description": "Lightweight PHP8.1 library for unit testing with zero dependencies",
+    "keywords": [
+        "unit testing"
+    ],
+    "homepage": "https://github.com/aherne/unit-testing",
+    "license": "MIT",
+    "require": {
+        "php": "^8.1",
+        "ext-SimpleXML": "*",
+        "ext-cURL": "*",
+        "ext-pdo": "*",
+        "ext-tokenizer": "*"
+    },
+    "autoload": {
+        "psr-4": {
+            "Lucinda\\UnitTest\\": "src/",
+            "Test\\Lucinda\\UnitTest\\Support\\": "tests_support/"
+        }
+    },
+    "authors": [
+        {
+            "name": "Lucian Popescu",
+            "email": "lucian.gabriel.popescu@gmail.com",
+            "role": "Developer"
+        }
+    ]
 }
