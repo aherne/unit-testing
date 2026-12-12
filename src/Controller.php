@@ -12,22 +12,17 @@ abstract class Controller
     /**
      * Reads unit tests configuration based on XML file and development environment
      *
-     * @param  string  $xmlFilePath
-     * @param  string  $developmentEnvironment=
-     * @param  ?string $testClassNameNamespaced Optional test class filter (fully qualified class name).
+     * @param  string $xmlFilePath
+     * @param  string $developmentEnvironment=
      * @throws Exception
      */
-    public function __construct(
-        string $xmlFilePath,
-        string $developmentEnvironment,
-        ?string $testClassNameNamespaced = null
-    )
+    public function __construct(string $xmlFilePath, string $developmentEnvironment)
     {
         $configuration = new Configuration($xmlFilePath, $developmentEnvironment);
 
         new Creator($configuration);
 
-        $runner = new Runner($configuration, $testClassNameNamespaced);
+        $runner = new Runner($configuration);
         $this->handle($runner->getResults());
     }
 

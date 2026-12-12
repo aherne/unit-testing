@@ -1,264 +1,278 @@
-# Lucinda Unit Testing
+# PHP Unit Testing API
 
-Lightweight PHP 8.1 unit testing library with no package dependencies. It reads an XML configuration, mirrors source classes into test classes, runs matching test methods, and reports `Lucinda\UnitTest\Result` objects in the console or as JSON.
+Table of contents:
 
-## Requirements
+- [About](#about)
+	- [Why Not PHPUnit](#why-not-phpunit)
+- [Configuration](#configuration)
+- [Implementation](#implementation)
+    - [Initialization](#initialization)
+    - [Development](#development)
+    - [Execution](#execution)
+- [Installation](#installation)
+- [Unit Tests](#unit-tests)
+- [Assertions](#assertions)
+- [Examples](#examples)
 
-- PHP 8.1 or newer
-- PHP extensions: `SimpleXML`, `cURL`, `PDO`, `tokenizer`
-- Composer PSR-4 autoloading for `Lucinda\UnitTest\`
+## About 
 
-Install it in the project that owns the code you want to test:
+This library was in part created out of frustration while working with PHPUnit, the standard solution used by over 99% of PHP applications that feature unit testing.  This current software aims at building something that PHPUnit is not: a cleanly coded, zero dependencies API! 
 
-```console
-composer require lucinda/unit-testing
-```
+![diagram](https://www.lucinda-framework.com/public/images/svg/unit-testing-api.svg)
+
+It only requires developer to follow these steps:
+
+- [configuration](#configuration): setting up an XML file where unit testing is configured
+- [initialization](#initialization): automated creation of unit testing architecture (classes and methods) for target API under testing
+- [development](#development): user development of one or more unit tests for each class method created above
+- [execution](#execution): automated execution of unit tests on above foundations and display of unit test results on console or as JSON
+
+API is fully PSR-4 compliant, only requiring PHP8.1+ interpreter, SimpleXML + cURL + PDO extensions (latter for URI and SQL testing) and [Console Table API](https://github.com/aherne/console_table) (for displaying unit test results). To quickly see how it works, check:
+
+- **[installation](#installation)**: describes how to install API on your computer, in light of steps above
+- **[assertions](#assertions)**: describes how to make assertions using this API
+- **[examples](https://github.com/aherne/oauth2client/tree/master#unit-tests)**: shows real life unit tests for [OAuth2 Client API](https://github.com/aherne/oauth2client/tree/master)
+
+### Why Not PHPUnit
+
+Everything about that PHPUnit reminds of bygone ages when developers built huge classes that do "everything" and knew nothing about encapsulation except keyword "extends" (doubters should check [https://github.com/sebastianbergmann/phpunit/blob/master/src/Framework/TestCase.php](https://github.com/sebastianbergmann/phpunit/blob/master/src/Framework/TestCase.php) all PHPUnit tests must extend!). 
+
+Can something better be done? Should unit testing APIs abide to good principles of object oriented programming or only the code that is being tested? IMHO, as long as a developer feels confortable working with a mess, it will become a bad precedent to build something similar later on. **Something much better MUST be done!**
 
 ## Configuration
 
-Create an XML file, commonly `unit-tests.xml`, that describes one or more source/test folder pairs:
+Similar to PHPUnit, configuration of unit tests is done via an XML file with following syntax:
 
 ```xml
 <?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE xml>
 <xml>
     <unit_tests>
         <unit_test>
-            <sources path="src" namespace="App\"/>
-            <tests path="tests" namespace="Test\App\"/>
+            <sources path="PATH" namespace="NAMESPACE"/>
+            <tests path="PATH" namespace="NAMESPACE"/>
         </unit_test>
+        ...
     </unit_tests>
-
     <servers>
         <sql>
-            <local>
-                <server
-                    driver="mysql"
-                    host="127.0.0.1"
-                    port="3306"
-                    username="root"
-                    password=""
-                    schema="test_schema"
-                    charset="utf8mb4"
-                />
-            </local>
+            <ENVIRONMENT>
+                <server driver="DRIVER" host="HOSTNAME" port="PORT" username="USERNAME" password="PASSWORD" schema="SCHEMA" charset="CHARSET"/>
+            </ENVIRONMENT>
+            ...
         </sql>
     </servers>
 </xml>
 ```
 
-`unit_tests` is required. Each `unit_test` entry requires `sources` and `tests` tags with non-empty `namespace` attributes. The `path` attributes default to `src` and `tests`; the source path must already exist, while a missing tests path is created automatically.
+Mandatory tag **unit_tests** stores the suite of unit tests to be executed. Each API under testing is identified by a **unit_test** tag which has following subtags:
 
-The **optional** `servers/sql/{environment}/server` entry configures the SQL validator. The environment name is the second argument passed to a controller, for example `local`.
+- **sources**: configures base path of sources *path* (eg: src) and base API *namespace* (eg: Lucinda\Logging\) via namesake attributes
+- **tests**: configures base path of tests *path* (eg: tests) and base API *namespace* (eg: Test\Lucinda\Logging\) via namesake attributes
 
-## Running Tests
+These settings will be used to autoload classes test/sources classes whenever used: like in composer's case, you are required to fully qualify namespaces and end them with a backslash.
 
-Create a small runner script in the consuming project:
+Optional tag **servers** stores connection settings for SQL servers that are going to be used in the unit tests, broken by **ENVIRONMENT** (value of ```php getenv("ENVIRONMENT") ```). Each server must reflect into a **server** subtag where connection is configured by following attributes:  
+
+- *DRIVER*: (mandatory) name of SQL vendor, as recognized by PDO. Example: *mysql*
+- *HOSTNAME*: (mandatory) current database server host name. Example: *127.0.0.1*
+- *PORT*: (optional) current database server port number. Example: *3306*
+- *USERNAME*: (mandatory) database server user name. Example: *root*
+- *PASSWORD*: (mandatory) database server use password. Example: *my-password*
+- *SCHEMA*: (optional) name of schema unit tests will run on. Example: *test_schema*
+- *CHARSET*: (optional) default character set to use in connection. Example: *utf8*
+
+Example: [unit tests](https://github.com/aherne/oauth2client/blob/master/unit-tests.xml) @ [OAuth2 Client API](https://github.com/aherne/oauth2client/tree/master)
+
+## Implementation
+
+### Initialization
+
+By simply running a [Lucinda\UnitTest\Controller](https://github.com/aherne/unit-testing/blob/v2.0/src/Controller.php) implementation (see [installation](#installation) section), classes in *sources* folder are mirrored into *tests* folder according to following rules:
+
+- original folder structure is preserved, only that classes are renamed (see below)
+- original class and file name is preserved, only it has "Test" appended. So *MyClass* and *MyClass.php* is mirrored to *MyClassTest* and *MyClassTest.php*
+- original namespace is preserved, only it has "Test" namespace prepended. So *Foo\Bar* is mirrored to *Test\Foo\Bar*
+- only public methods of source classes are mirrored
+- arguments and return type of source methods are ignored, so original *asd(string fgh): int* will be mirrored to *php asd()*
+- all created methods will have empty bodies
+
+This insures 100% coverage is maintained on every execution, leaving programmers to develop missing unit tests themselves
+
+### Development
+
+In order to be covered, each *tests* class public method MUST return either a single [Lucinda\UnitTest\Result](https://github.com/aherne/unit-testing/blob/v2.0/src/Result.php) instance or a list of former, depending on whether or not you desire one or more tests. Each test has a status (passed or not) and an optional message (containing details that identify test against siblings).
+
+Example:
 
 ```php
-<?php
+namespace Test\Foo; // mirrors source namespace: Foo
 
-require __DIR__."/vendor/autoload.php";
+class BarTest { // mirrors class: Bar
+    public function asd(): Lucinda\UnitTest\Result // mirrors method: asd @ Bar 
+    {
+        $object = new \Foo\Bar(...);
+        $data = $object->asd(...);
+        // makes a single numeric assertion
+        return (new Lucinda\UnitTest\Validator\Integers($data))->assertEquals(12);
+    }
 
-try {
-    new Lucinda\UnitTest\ConsoleController(__DIR__."/unit-tests.xml", "local");
-} catch (Lucinda\UnitTest\Exception $e) {
-    echo $e->getMessage().PHP_EOL;
+    public function fgh(): array // mirrors method: fgh @ Bar 
+    {
+        $results = [];
+        $object = new \Foo\Bar(...);
+        $data = $object->fgh(...);
+        // makes multiple assertions on same value
+        $test = new Lucinda\UnitTest\Validator\Arrays($data);
+        $results[] = $test->assertNotEmpty("is it empty");
+        $results[] = $test->assertContainsValue("qwerty");
+        return $results;
+    }
 }
 ```
 
-Then run it:
+### Execution
+
+By simply running a [Lucinda\UnitTest\Controller](https://github.com/aherne/unit-testing/blob/v2.0/src/Controller.php) (see [installation](#installation) section) classes in *tests* folder are instanced, their public methods executed in the order they are set and [Lucinda\UnitTest\Result](https://github.com/aherne/unit-testing/blob/v2.0/src/Result.php) instances are collected. The logic is as following:
+
+- if a class @ *src* has no mirror class @ *tests*, unit test is marked as failed for respective class!
+- if a class @ *src* has public methods not present in mirror class @ *tests*, unit test is marked as failed for respective method!
+- if any of methods of mirror class do not return a [Lucinda\UnitTest\Result](https://github.com/aherne/unit-testing/blob/v2.0/src/Result.php) or a list of latter, unit test is marked as failed for respective method with message that method is not covered
+- results of unit tests are collected into a list of [Lucinda\UnitTest\Result](https://github.com/aherne/unit-testing/blob/v2.0/src/Result.php)
+
+This abstract class comes with following methods of interest:
+
+| Method | Arguments | Returns | Description |
+| --- | --- | --- | --- |
+| __construct | string $xmlFilePath, string $developmentEnvironment | void | Reads xml based on development environment, creates missing unit tests and executes them all for each API referenced |
+| abstract protected handle | [Lucinda\UnitTest\Result](https://github.com/aherne/unit-testing/blob/v2.0/src/Result.php)[] | void | Handles unit test results by storing or displaying them. |
+
+API comes already with two with two [Lucinda\UnitTest\Controller](https://github.com/aherne/unit-testing/blob/v2.0/src/Controller.php) implementations:
+
+- [Lucinda\UnitTest\ConsoleController](https://github.com/aherne/unit-testing/blob/v2.0/src/ConsoleController.php): displays unit test results in a table on console
+- [Lucinda\UnitTest\JsonController](https://github.com/aherne/unit-testing/blob/v2.0/src/JsonController.php): displays unit test results as a json
+
+Developers can build their own extensions that also save results somewhere...
+
+## Installation
+
+In folder where your API under testing resides, run this command in console:
 
 ```console
-php test.php
+composer require lucinda/unit-testing
 ```
 
-You can run a single generated test class by passing its fully qualified name as the third controller argument:
+Then create a *unit-tests.xml* file holding configuration settings (see [configuration](#configuration) above) and a *test.php* file with following code:
 
 ```php
-new Lucinda\UnitTest\ConsoleController(
-    __DIR__."/unit-tests.xml",
-    "local",
-    Test\App\Service\UserServiceTest::class
-);
-```
-
-## Runtime Flow
-
-`Lucinda\UnitTest\Controller` coordinates the whole process:
-
-1. `Configuration` reads the XML file, validates configured APIs, and builds an optional SQL data source for the selected environment.
-2. `Creator` scans configured source folders and creates or updates missing test classes and methods.
-3. `Runner` scans sources and tests, executes matching test methods, and collects `Runner\UnitTest` rows.
-4. A concrete controller displays or exports the collected results.
-
-The package includes two controllers:
-
-| Class | Output |
-| --- | --- |
-| `Lucinda\UnitTest\ConsoleController` | Text table with passed/failed totals. Uses ANSI colors on non-Windows systems. |
-| `Lucinda\UnitTest\JsonController` | JSON array containing `class`, `method`, `passed`, and `message`. |
-
-You can also extend `Controller` and implement `handle(array $results): void` to store or render results differently.
-
-## Generated Tests
-
-The generator scans PHP files under each configured source path. Concrete classes are mirrored into the tests path using the same relative file structure, the source class name with `Test` appended, and a `Test\` namespace prefix.
-
-For example:
-
-```text
-src/Service/UserService.php      App\Service\UserService
-tests/Service/UserServiceTest.php Test\App\Service\UserServiceTest
-```
-
-Only concrete classes are generated and run. Abstract classes, interfaces, and enums are skipped. Public methods are mirrored, excluding `__construct` and `__destruct`. Public inherited and implemented interface methods are included when the parent/interface is found in the configured scan results.
-
-Generated methods are intentionally empty:
-
-```php
-<?php
-namespace Test\App\Service;
-    
-class UserServiceTest
-{
-    public function create()
-    {
-    }
+require(__DIR__."/vendor/autoload.php");
+try {
+	new Lucinda\UnitTest\ConsoleController("unit-tests.xml", "local");
+} catch (Exception $e) {
+	// handle exceptions
 }
 ```
 
-Fill each generated method with assertions. A test method must return either one `Lucinda\UnitTest\Result` or a non-empty array of `Result` objects:
+To see a live example of usage, check [unit tests](https://github.com/aherne/oauth2client/tree/master#unit-tests) for [OAuth2 Client API](https://github.com/aherne/oauth2client/tree/master)!
+
+## Assertions
+
+### Assertions on Primitive Values
+
+API allows you to make assertions on all PHP primitive data types:
+
+- *integer*: via [Lucinda\UnitTest\Validator\Integers](https://github.com/aherne/unit-testing/blob/v2.0/src/Validator/Integers.php)
+- *float*: via [Lucinda\UnitTest\Validator\Floats](https://github.com/aherne/unit-testing/blob/v2.0/src/Validator/Floats.php)
+- *string*: via [Lucinda\UnitTest\Validator\Strings](https://github.com/aherne/unit-testing/blob/v2.0/src/Validator/Strings.php)
+- *boolean*: via [Lucinda\UnitTest\Validator\Booleans](https://github.com/aherne/unit-testing/blob/v2.0/src/Validator/Booleans.php)
+- *array*: via [Lucinda\UnitTest\Validator\Arrays](https://github.com/aherne/unit-testing/blob/v2.0/src/Validator/Arrays.php)
+- *object*: via [Lucinda\UnitTest\Validator\Objects](https://github.com/aherne/unit-testing/blob/v2.0/src/Validator/Objects.php)
+
+Each of these classes has a constructor in which a value of respective type is injected then a number of methods that make assertions on that value. In real life, you will only use those classes to make single assertions. 
+
+Assertion example:
 
 ```php
-<?php
-namespace Test\App\Service;
+$test = new Lucinda\UnitTest\Validator\Arrays($data);
+return $test->assertNotEmpty("is it empty");
+```
 
-use App\Service\UserService;
-use Lucinda\UnitTest\Result;
-use Lucinda\UnitTest\Validator\Arrays;
-use Lucinda\UnitTest\Validator\Strings;
+### Assertions on SQL Queries Results
 
-class UserServiceTest
-{
-    public function create(): Result
-    {
-        $service = new UserService();
-        $id = $service->create("ada@example.com");
+Sometimes it is necessary to test information in database as well. For this you can use [Lucinda\UnitTest\Validator\SQL](https://github.com/aherne/unit-testing/blob/v2.0/src/Validator/SQL.php) class provided by API, which has four public methods:
 
-        return (new Strings($id))->assertNotEmpty("Created user id should not be empty");
+
+| Method | Arguments | Returns | Description |
+| --- | --- | --- | --- |
+| static setDataSource | [Lucinda\UnitTest\Validator\SQL\DataSource](https://github.com/aherne/unit-testing/blob/v2.0/src/Validator/SQL/DataSource.php) | void | Sets a data source encapsulating settings to use in connection to server later on |
+| static getInstance | void | [Lucinda\UnitTest\Validator\SQL](https://github.com/aherne/unit-testing/blob/v2.0/src/Validator/SQL.php) | Opens single connection to SQL server using PDO based on data source injected beforehand then starts a transaction |
+| __destruct | void | void | rolls back transaction and closes connection to SQL server |
+| assertStatement | string $query, [Lucinda\UnitTest\Validator\SQL\ResultValidator](https://github.com/aherne/unit-testing/blob/v2.0/src/Validator/SQL/ResultValidator.php) $validator | [Lucinda\UnitTest\Result](https://github.com/aherne/unit-testing/blob/v2.0/src/Result.php) | Executes a SQL statement and asserts result by delegating to validator received as argument |
+| assertPreparedStatement | string $query, array $boundParameters, [Lucinda\UnitTest\Validator\SQL\ResultValidator](https://github.com/aherne/unit-testing/blob/v2.0/src/Validator/SQL/ResultValidator.php) $validator | [Lucinda\UnitTest\Result](https://github.com/aherne/unit-testing/blob/v2.0/src/Result.php) | Executes a SQL prepared statement and asserts result by delegating to validator received as argument |
+
+Assertion example:
+
+```php
+$test = new Lucinda\UnitTest\Validator\SQL($dataSource);
+$test->assertStatement("SELECT COUNT(id) AS nr FROM users", new class extends Lucinda\UnitTest\Validator\SQL\ResultValidator() {
+    public function validate(\PDOStatement $statementResults): Result {
+        $test = new Lucinda\UnitTest\Validator\Integer((integer) $statementResults->fetchColumn());
+        return $test->assertEquals(8);
     }
+});
+```
 
-    /**
-     * @return Result[]
-     */
-    public function list(): array
-    {
-        $service = new UserService();
-        $users = $service->list();
+Above mechanism allows you to develop MULTIPLE assertions on a single [Lucinda\UnitTest\Validator\SQL](https://github.com/aherne/unit-testing/blob/v2.0/src/Validator/SQL.php) instance, which in turn corresponds to a single SQL connection.
 
-        return [
-            (new Arrays($users))->assertNotEmpty("Users list should not be empty"),
-            (new Arrays($users[0]))->assertContainsKey("email", "First user should expose email")
-        ];
+### Assertions on URL Execution Results
+
+Sometimes it is necessary to test results of URL execution. For this you can use [Lucinda\UnitTest\Validator\URL](https://github.com/aherne/unit-testing/blob/v2.0/src/Validator/URL.php) class provided by API, which has two public methods:
+
+| Method | Arguments | Returns | Description |
+| --- | --- | --- | --- |
+| __construct | [Lucinda\UnitTest\Validator\URL\DataSource](https://github.com/aherne/unit-testing/blob/v2.0/src/Validator/URL/DataSource.php) $dataSource | void | Opens connection to an URL using Lucinda\UnitTest\Validator\URL\Request based on information encapsulated by [Lucinda\UnitTest\Validator\URL\DataSource](https://github.com/aherne/unit-testing/blob/v2.0/src/Validator/URL/DataSource.php) then collects results into a [Lucinda\UnitTest\Validator\URL\Response](https://github.com/aherne/unit-testing/blob/v2.0/src/Validator/URL/Response.php) instance. |
+| assert | [Lucinda\UnitTest\Validator\URL\ResultValidator](https://github.com/aherne/unit-testing/blob/v2.0/src/Validator/URL/ResultValidator.php) $validator | [Lucinda\UnitTest\Result](https://github.com/aherne/unit-testing/blob/v2.0/src/Result.php) | Asserts response instance above by delegating to validator received as argument |
+
+Assertion example:
+
+```php
+$test = new Lucinda\UnitTest\Validator\URL(new Lucinda\UnitTest\Validator\URL\DataSource("https://www.google.com"));
+$test->assert(new class extends Lucinda\UnitTest\Validator\URL\ResultValidator() {
+    public function validate(Lucinda\UnitTest\Validator\URL\Response $response): Result {
+        $test = new Lucinda\UnitTest\Validator\Strings($response->getBody());
+        return $test->assertContains("google");
     }
-}
+});
 ```
 
-If a source class or source method is not covered, or if a test method returns something other than `Result` or `Result[]`, the runner records a failed result.
+Above mechanism allows you to develop MULTIPLE assertions on same URL execution result via a single [Lucinda\UnitTest\Validator\URL](https://github.com/aherne/unit-testing/blob/v2.0/src/Validator/URL.php) instance.
 
-Additional public methods that exist only on the test class are also executed. This is useful for setup-specific checks that do not directly mirror one source method.
+### Assertions on Files
 
-## Results
+One can perform assertions on files by using [Lucinda\UnitTest\Validator\Files](https://github.com/aherne/unit-testing/blob/v2.0/src/Validator/Files.php) class, which comes with following public methods:
 
-`Lucinda\UnitTest\Result` is the common assertion payload:
+| Method | Arguments | Returns | Description |
+| --- | --- | --- | --- |
+| __construct | string $path | void | Records path to file under testing |
+| assertExists | string $message="" | [Lucinda\UnitTest\Result](https://github.com/aherne/unit-testing/blob/v2.0/src/Result.php) | Asserts if file exists |
+| assertNotExists | string $message="" | [Lucinda\UnitTest\Result](https://github.com/aherne/unit-testing/blob/v2.0/src/Result.php) | Asserts if file not exists |
+| assertContains | string $expected, string $message="" | [Lucinda\UnitTest\Result](https://github.com/aherne/unit-testing/blob/v2.0/src/Result.php) | Asserts if file contains expected string |
+| assertNotContains | string $expected, string $message="" | [Lucinda\UnitTest\Result](https://github.com/aherne/unit-testing/blob/v2.0/src/Result.php) | Asserts if file doesn't contain expected string |
+| assertSize | int $count, string $message="" | [Lucinda\UnitTest\Result](https://github.com/aherne/unit-testing/blob/v2.0/src/Result.php) | Assert if file is of expected size |
+| assertNotSize | int $count, string $message="" | [Lucinda\UnitTest\Result](https://github.com/aherne/unit-testing/blob/v2.0/src/Result.php) | Assert if file is not of expected size |
+
+Assertion example:
 
 ```php
-new Lucinda\UnitTest\Result(true, "optional message");
+$test = new Lucinda\UnitTest\Validator\Files("foo/bar.php");
+return $test->assertExists();
 ```
 
-Use `hasPassed(): bool` to read status and `getMessage(): string` to read the message. Validators return this object directly.
+## Examples
 
-## Validators
+This [OAuth2 Client API](https://github.com/aherne/oauth2client/tree/master) is among others that use this API for unit testing, so check:
 
-Primitive and filesystem validators wrap a value and expose assertion methods that return `Result`.
-
-| Validator | Assertions |
-| --- | --- |
-| `Validator\Booleans` | `assertTrue`, `assertFalse` |
-| `Validator\Integers` | `assertEquals`, `assertNotEquals`, `assertGreater`, `assertGreaterEquals`, `assertSmaller`, `assertSmallerEquals` |
-| `Validator\Floats` | `assertEquals`, `assertNotEquals`, `assertGreater`, `assertGreaterEquals`, `assertSmaller`, `assertSmallerEquals` |
-| `Validator\Strings` | `assertEmpty`, `assertNotEmpty`, `assertEquals`, `assertNotEquals`, `assertContains`, `assertNotContains`, `assertSize`, `assertNotSize` |
-| `Validator\Arrays` | `assertEmpty`, `assertNotEmpty`, `assertEquals`, `assertNotEquals`, `assertIdentical`, `assertNotIdentical`, `assertContainsKey`, `assertNotContainsKey`, `assertContainsValue`, `assertNotContainsValue`, `assertSize`, `assertNotSize` |
-| `Validator\Objects` | `assertInstanceOf`, `assertNotInstanceOf` |
-| `Validator\Files` | `assertExists`, `assertNotExists`, `assertEquals`, `assertNotEquals`, `assertContains`, `assertNotContains`, `assertSize`, `assertNotSize` |
-
-Examples:
-
-```php
-return (new Lucinda\UnitTest\Validator\Integers($count))->assertGreater(0);
-```
-
-```php
-return (new Lucinda\UnitTest\Validator\Files(__DIR__."/fixture.json"))
-    ->assertContains('"enabled":true');
-```
-
-## SQL Assertions
-
-SQL assertions use a shared `Validator\SQL` instance configured from XML by the runner. The connection is opened through PDO, starts a transaction, and rolls back when the instance is destroyed.
-
-```php
-use Lucinda\UnitTest\Result;
-use Lucinda\UnitTest\Validator\Integers;
-use Lucinda\UnitTest\Validator\SQL;
-use Lucinda\UnitTest\Validator\SQL\ResultValidator;
-
-return SQL::getInstance()->assertPreparedStatement(
-    "SELECT COUNT(*) FROM users WHERE active = :active",
-    [":active" => "1"],
-    new class implements ResultValidator {
-        public function validate(\PDOStatement $statementResults): Result
-        {
-            return (new Integers((int) $statementResults->fetchColumn()))->assertGreater(0);
-        }
-    }
-);
-```
-
-If no SQL data source is configured, `SQL::getInstance()` throws `Lucinda\UnitTest\Exception`.
-
-## URL Assertions
-
-URL assertions use cURL through `Validator\URL`. Configure a `Validator\URL\DataSource`, run the request, and validate the `Validator\URL\Response`.
-
-```php
-use Lucinda\UnitTest\Result;
-use Lucinda\UnitTest\Validator\Integers;
-use Lucinda\UnitTest\Validator\URL;
-use Lucinda\UnitTest\Validator\URL\DataSource;
-use Lucinda\UnitTest\Validator\URL\Response;
-use Lucinda\UnitTest\Validator\URL\ResultValidator;
-
-$dataSource = new DataSource("https://example.com/health");
-$dataSource->setRequestMethod("GET");
-$dataSource->addRequestHeader("Accept", "application/json");
-
-return (new URL($dataSource))->assert(
-    new class implements ResultValidator {
-        public function validate(Response $response): Result
-        {
-            return (new Integers($response->getStatus()))->assertEquals(200);
-        }
-    }
-);
-```
-
-Supported request methods are `GET`, `POST`, `PUT`, `HEAD`, `DELETE`, `PATCH`, and `OPTIONS`. GET parameters are appended as a query string; other request parameters are sent as URL-encoded fields. Requests time out after 10 seconds.
-
-## Notes And Constraints
-
-- The runner expects test classes to be autoloadable before it instantiates them.
-- Class discovery is file based and scans `.php` files recursively.
-- The source/test namespace attributes are required by configuration, but generated class names are derived from parsed source classes and the hard-coded `Test\` prefix.
-- `Creator` writes missing classes and appends missing methods to existing test files. Review generated files before committing them.
-- `ConsoleController` uses the package's internal `Message\Table` renderer; there is no external console table dependency.
+- [unit-tests.xml](https://github.com/aherne/oauth2client/blob/master/unit-tests.xml): for an example of configuration
+- [test.php](https://github.com/aherne/oauth2client/blob/master/test.php): for an example of test suite executor
+- [tests](https://github.com/aherne/oauth2client/tree/master/tests): for examples of unit tests of classes from [src](https://github.com/aherne/oauth2client/tree/master/src)
+- [tests_drivers](https://github.com/aherne/oauth2client/tree/master/tests): for examples of unit tests of classes from [drivers](https://github.com/aherne/oauth2client/tree/master/drivers)

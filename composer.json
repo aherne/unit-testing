@@ -10,7 +10,8 @@
     "ext-SimpleXML": "*",
     "ext-cURL": "*",
     "ext-pdo": "*",
-    "ext-tokenizer": "*"
+    "ext-tokenizer": "*",
+    "lucinda/console": "~2.0"
   },
   "autoload": {
     "psr-4": {

@@ -2,10 +2,10 @@
 
 namespace Lucinda\UnitTest;
 
-use Lucinda\UnitTest\Message\BackgroundColor;
-use Lucinda\UnitTest\Message\FontStyle;
-use Lucinda\UnitTest\Message\Table;
-use Lucinda\UnitTest\Message\Text;
+use Lucinda\Console\BackgroundColor;
+use Lucinda\Console\FontStyle;
+use Lucinda\Console\Table;
+use Lucinda\Console\Text;
 use Lucinda\UnitTest\Runner\UnitTest;
 
 /**

@@ -54,7 +54,7 @@ class Integers
      */
     public function assertGreater(int $expected, string $message=""): Result
     {
-        return new Result($expected<$this->value, $message);
+        return new Result($expected>$this->value, $message);
     }
 
     /**
@@ -66,7 +66,7 @@ class Integers
      */
     public function assertGreaterEquals(int $expected, string $message=""): Result
     {
-        return new Result($expected<=$this->value, $message);
+        return new Result($expected>=$this->value, $message);
     }
 
     /**
@@ -78,7 +78,7 @@ class Integers
      */
     public function assertSmaller(int $expected, string $message=""): Result
     {
-        return new Result($expected>$this->value, $message);
+        return new Result($expected<$this->value, $message);
     }
 
     /**
@@ -90,6 +90,6 @@ class Integers
      */
     public function assertSmallerEquals(int $expected, string $message=""): Result
     {
-        return new Result($expected>=$this->value, $message);
+        return new Result($expected<=$this->value, $message);
     }
 }

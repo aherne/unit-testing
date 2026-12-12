@@ -49,7 +49,7 @@ class ClassesFinder
             $path = $directory."/".$file;
             if (is_dir($path)) {
                 $this->setResults($path);
-            } elseif (str_ends_with($file, ".php")) {
+            } elseif (strpos($file, ".php")) {
                 $reader = new ClassInfoReader($path);
                 $info = $reader->getClassInfo();
                 if ($info->className) {

@@ -29,11 +29,7 @@ class Configuration
         if (!file_exists($xmlFilePath)) {
             throw new Exception("XML file not found: ".$xmlFilePath);
         }
-        $parsedXML = simplexml_load_file($xmlFilePath);
-        if (!$parsedXML) {
-            throw new Exception("XML is unreadable: ".$xmlFilePath);
-        }
-        $this->simpleXMLElement = $parsedXML;
+        $this->simpleXMLElement = simplexml_load_file($xmlFilePath);
 
         $this->setAPIs();
         $this->setSQLDataSource($developmentEnvironment);
